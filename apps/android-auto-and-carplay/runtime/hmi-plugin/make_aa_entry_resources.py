@@ -118,6 +118,9 @@ GERMAN = {
     # Logging (Advanced, page 56, user 2026-12-07): the row and title, the note on the * (the checkbox's text is in the XML)
     162: 'Protokollierung',
     163: '* Gilt nach einem Neustart',
+    192: 'Audioquelle: F3 *',
+    193: 'Audioquelle: F6 *',
+    194: 'Audioquelle',
 }
 ENGLISH = {
     1: 'CarPlay / Android Auto',
@@ -219,6 +222,9 @@ ENGLISH = {
     # Logging (Advanced, page 56, user 2026-12-07): the row and title, the note on the * (the checkbox's text is in the XML)
     162: 'Logging',
     163: '* Applies after a reboot',
+    192: 'Audio source: F3 *',
+    193: 'Audio source: F6 *',
+    194: 'Audio source',
 }
 # The forwarded buttons' row in Advanced (user 2026-12-06; renamed 2026-12-08): 113 + mask, mask 1 MEDIA, 2 TEL,
 # 4 NAV (ids.hpp kTxtRedirectFirst); its page's header on two grey lines, 121 and 122
@@ -267,3 +273,4 @@ with zipfile.ZipFile(output / 'NbtAndroidAuto_ALL_Texts.zip', 'w', zipfile.ZIP_D
 with zipfile.ZipFile(output / 'NbtAndroidAuto_ALL_Images.zip', 'w'):
     pass
 print('Local package resources created:', output)
+

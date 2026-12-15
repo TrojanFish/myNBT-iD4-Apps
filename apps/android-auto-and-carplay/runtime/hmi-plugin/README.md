@@ -109,6 +109,7 @@ pages they open repeat the row's question in grey. A grey note ("* = after a reb
 - Color scheme: Automatic / Day / Night (page 49, `color-scheme` "day" / "night").
 - Trip / Vehicle overlay position: Right / Left (page 51, `decoder.altoverlay` "left": nbt_decoder's trip box on that
   side, clear of the phone's navigation bar).
+- Audio source: F3 / F6 (page 58, `audio-source`; F3 is the default and F6 applies after a reboot).
 - [ ] Always mute audio when announcing navigation (`prompts-mute`: prompts always go over b8, muting CarPlay /
   Android Auto music instead of mixing and ducking it).
 - [x] Play CarPlay audio without resampling (`audio-resample`: nbt_carplay's mix at the main output's 44.1 kHz, from
@@ -524,3 +525,4 @@ Otherwise it navigates through `IHmiStateManager`, as `CEntertainmentOEServiceAb
   `getValue`.
 - RTTI: the mangled name string leads to the `type_info` (+4 == nameAddr), which leads to the primary vtable (-4 ==
   typeInfo, -8 == 0).
+

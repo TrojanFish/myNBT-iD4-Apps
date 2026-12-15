@@ -40,6 +40,9 @@
       <hmiAction id="1012" target="51"/>
       <raAction id="1018"/>
       <raAction id="1019"/>
+      <hmiAction id="1142" target="58"/>
+      <raAction id="1153"/>
+      <raAction id="1154"/>
       <!-- "Prefer rounded corners" (Advanced, 2026-12-03): off by default (square corners), flag carplay.rounded, read
            by nbt_carplay at each connection (CarPlay only: Android Auto has no such request here) -->
       <raAction id="736"/>
@@ -315,6 +318,7 @@
           <button id="974" action="975" model="976" text="Color scheme: Automatic"/>
           <!-- nbt_decoder's trip box on the right (the default) or the left, clear of the phone's navigation bar -->
           <button id="1011" action="1012" model="1013" text="Trip / Vehicle overlay position: Right"/>
+          <button id="1141" action="1142" model="1144" text="Audio source: F3 *"/>
           <!-- the controller's MEDIA / TEL / NAV open the phone's own app (page 50; TEL and NAV were rows here until
                2026-12-06); its text says which (plugin: texts 113..120) -->
           <button id="991" action="992" model="993" text="Forward to CarPlay / Android Auto: None"/>
@@ -390,6 +394,13 @@
           <radiobutton id="1017" action="1019" model="1021" text="Left"/>
         </components>
       </hmiState>
+      <hmiState id="58" parentId="42" textModel="194" text="Audio source">
+        <components>
+          <label id="1147" model="1150" text="Android Auto / CarPlay audio source"><properties><property id="1" value="false"/><property id="2" value="false"/></properties></label>
+          <radiobutton id="1151" action="1153" model="1148" text="F3 (Online Entertainment 1)"/>
+          <radiobutton id="1152" action="1154" model="1149" text="F6"/>
+        </components>
+      </hmiState>
       <!-- the forwarded buttons (2026-12-06; renamed and described 2026-12-08): checkboxes, each its own -->
       <hmiState id="50" parentId="42" textModel="994" text="Forward buttons">
         <components>
@@ -462,3 +473,4 @@
     </hmiStates>
   </pluginApp>
 </pluginApps>
+

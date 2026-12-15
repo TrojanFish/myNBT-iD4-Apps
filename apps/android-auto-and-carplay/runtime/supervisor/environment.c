@@ -62,11 +62,20 @@ void phone_environment(void)
 /* the sound channels of the Android Auto session and its receive timeout */
 void audio_environment(void)
 {
+    char source[8] = "f3";
+    FILE *setting = fopen("/var/opt/hmi/data/rw/NbtAndroidAutoRT/audio-source", "r");
+    if (setting) {
+        char value[8] = {0};
+        if (fgets(value, sizeof(value), setting) && !strncmp(value, "f6", 2) &&
+            (value[2] == '\n' || value[2] == '\r' || value[2] == '\0'))
+            strcpy(source, "f6");
+        fclose(setting);
+    }
     /* Android Auto sound: media channel 9 goes to io-amp input_multich_0, main source f3 (Online Entertainment 1);
      * the file media-jack restores the cable setup (see README.md, Audio) */
     if (access("media-jack", F_OK) != 0) {
         setenv("NBT_SDR_DROP", "2,4", 1); /* services not offered to the phone (see NBT-AAD sdr_builder) */
-        setenv("NBT_AA_MEDIA_OUT", "input_multich_0", 0);
+        setenv("NBT_AA_MEDIA_OUT", !strcmp(source, "f6") ? "input_stereo_1" : "input_multich_0", 1);
         /* keep channel 8 a GUIDANCE sink: the NBT-AAD SDR builder retypes it to SYSTEM_AUDIO in its Bluetooth audio
          * mode, and without Bluetooth audio the phone then spoke navigation prompts on its own speaker */
         setenv("NBT_GUIDANCE_BT", "0", 1);
@@ -74,8 +83,8 @@ void audio_environment(void)
          * = only on Android Auto's own source */
         if (access("prompts-off", F_OK) != 0) setenv("NBT_AA_PROMPT_OUT", "input_stereo_3", 0);
         else { unsetenv("NBT_AA_PROMPT_OUT"); setenv("NBT_PROMPT_CONN", "0", 1); }
-        setenv("NBT_AUX_SOURCE", "f3", 0);
-        setenv("NBT_AUX_OPENS_AA", "1", 0);
+        setenv("NBT_AUX_SOURCE", source, 1);
+        setenv("NBT_AUX_OPENS_AA", !strcmp(source, "f6") ? "0" : "1", 1);
     } else {
         setenv("NBT_SDR_DROP", "2,4,9", 1);
         unsetenv("NBT_AA_MEDIA_OUT");
@@ -85,3 +94,4 @@ void audio_environment(void)
      * sessions while its USB link stayed up */
     setenv("NBT_RX_TIMEOUT_S", "15", 1);
 }
+
