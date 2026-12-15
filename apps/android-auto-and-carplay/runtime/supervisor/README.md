@@ -127,10 +127,10 @@ file says `reboot=1` for iDrive's page.
 
 ## Audio
 
-Android Auto sound: the media channel (9) is offered to the phone and its sound goes into the io-amp input
-`input_multich_0` (8 channels at 44.1 kHz), which plays as main source f3, iDrive's Online Entertainment 1 (aa_media_out.hpp).
-The older choice, f6 with `input_stereo_1`, is refused by cars with rear-seat screens (GitHub issue #73). The same
-holds for CarPlay (nbt_carplay).
+Android Auto sound: the media channel (9) is offered to the phone and its sound goes to the selected io-amp input:
+`input_multich_0` (8 channels at 44.1 kHz) for F3, or `input_stereo_1` (stereo at 48 kHz) for F6. F3 is the default.
+F6 can be selected in iDrive under Settings > Advanced > Audio source; it is refused by some cars with rear-seat
+screens (GitHub issue #73). The same selection applies to CarPlay.
 
 - nbt_knob treats f3 as the Android Auto audio source: play and NAV in Android Auto switch to it, leaving it pauses
   the phone, and iDrive's AUX is left alone.
@@ -321,3 +321,4 @@ Both tests run on a PC; the build line is at the top of each file.
   - the journal gets its lines.
 
   The behaviour of the head unit's RAM disk itself is not checked.
+

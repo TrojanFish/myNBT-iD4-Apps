@@ -48,12 +48,14 @@ const char* const kGainValues[]={"-24","-21","-18","-15","-12","-9","-6","-3","0
 const char* const kSideValues[]={"auto","left","right"};   // native_service (drive_side)
 const char* const kSchemeValues[]={"auto","day","night"};   // patch 57: night mode
 const char* const kOverlayValues[]={"right","left"};   // nbt_decoder: the trip box
+const char* const kAudioSourceValues[]={"f3","f6"};
 const Choice kChoices[]={{"open-on-connect","Open when connected",3,1,917,920,912,81,kOpenValues},
                          {"drive-side","Driver side",3,0,968,971,963,93,kSideValues},
                          {"color-scheme","Color scheme",3,0,981,984,976,96,kSchemeValues},
-                         {"decoder.altoverlay","Trip / Vehicle overlay",2,0,1018,1020,1013,140,kOverlayValues}};
+                         {"decoder.altoverlay","Trip / Vehicle overlay",2,0,1018,1020,1013,140,kOverlayValues},
+                         {"audio-source","Audio source",2,0,1153,1148,1144,192,kAudioSourceValues}};
 const int kChoiceCount=sizeof(kChoices)/sizeof(kChoices[0]);
-const int kChoiceSlots=3+3+3+2;
+const int kChoiceSlots=3+3+3+2+2;
 // audio gain gauge (component 930) in place of a row and its selection page 47 (README.md, Audio gain)
 const Choice kGain={"audio-gain","Audio gain",17,8,0,0,932,175,kGainValues};
 const unsigned kGainAction=931, kGainChangeAction=1111, kGainModel=933;
@@ -77,3 +79,4 @@ AA_HIDDEN void choiceSet(const Choice& c,int i);
 AA_HIDDEN void writeGainLive(int i);
 }
 #endif
+
