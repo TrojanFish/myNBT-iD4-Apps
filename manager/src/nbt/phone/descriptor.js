@@ -6,6 +6,7 @@ const { install } = require('./install');
 const { uninstall } = require('./uninstall');
 const { status } = require('./status');
 const { readSlots, selectSlot, removeSlot } = require('./slots');
+const { readAudioSource, setAudioSource } = require('./audio-source');
 const { saveLogs } = require('./logs');
 
 module.exports = {
@@ -18,5 +19,7 @@ module.exports = {
   readSlots,
   selectSlot,
   removeSlot,
+  readAudioSource,
+  setAudioSource,
   saveLogs,
 };

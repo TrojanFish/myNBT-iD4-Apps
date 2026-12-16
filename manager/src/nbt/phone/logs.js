@@ -2,7 +2,7 @@
 // collect and scrub the phone package's diagnostic archive
 const { writeFile } = require('node:fs/promises');
 const { join } = require('node:path');
-const { RT, PLUGIN, SLOT_FILE, SLOT_INFO, quote } = require('./paths');
+const { RT, PLUGIN, SLOT_FILE, AUDIO_SOURCE, SLOT_INFO, quote } = require('./paths');
 const { listing } = require('./files');
 const { scrub } = require('./privacy');
 const { sessionsSummary } = require('./sessions');
@@ -15,7 +15,7 @@ const SOURCES = [
   NATIVE_DIR + '/native.log', NATIVE_DIR + '/native.log.1',
   NATIVE_DIR + '/native.log.head', '/fs/ram3/nbt-a2i-shim.log', '/fs/ram3/nbt-cp-bt-mode',
   NATIVE_DIR + '/decoder.notes', SLOT_INFO, SLOT_FILE, RT + '/slot-a/version',
-  RT + '/slot-b/version', RT + '/vid.dpi', '/fs/ram3/nbt-reboot.log',
+  RT + '/slot-b/version', RT + '/vid.dpi', AUDIO_SOURCE, '/fs/ram3/nbt-reboot.log',
   RT + '/sessions.log', RT + '/sessions.log.1', RT + '/boot.guard', RT + '/boot.guard.log',
   RT + '/boot.history', RT + '/alive',
 ];

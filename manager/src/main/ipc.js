@@ -116,13 +116,23 @@ function registerHandlers({ root, payload, userData, apps = discoverApps(root), 
 
   // a package with two slots also shows what each holds; the state itself stays valid when that cannot be read
   async function withSlots(app, nbt, state, log) {
-    if (!app.readSlots || !state || state.restartRequired) return state;
-    try {
-      return { ...state, slots: await app.readSlots(nbt, state.running) };
-    } catch (error) {
-      log('The slots could not be read: ' + error.message);
-      return state;
+    if (!state || state.restartRequired) return state;
+    let next = state;
+    if (app.readSlots) {
+      try {
+        next = { ...next, slots: await app.readSlots(nbt, state.running) };
+      } catch (error) {
+        log('The slots could not be read: ' + error.message);
+      }
     }
+    if (app.readAudioSource && state.installed) {
+      try {
+        next = { ...next, audioSource: await app.readAudioSource(nbt) };
+      } catch (error) {
+        log('The audio source could not be read: ' + error.message);
+      }
+    }
+    return next;
   }
 
   handle('installer:disconnect', async (_args, { log }) => {
@@ -213,7 +223,7 @@ function registerHandlers({ root, payload, userData, apps = discoverApps(root), 
     if (!app || !transport) throw new InstallError('Connect to the head unit first.');
     const nbt = app.remote(transport);
     const manager = manage(app, nbt, log);
-    if (['install', 'uninstall', 'select-slot', 'remove-slot'].includes(operation)) {
+    if (['install', 'uninstall', 'select-slot', 'remove-slot', 'set-audio-source'].includes(operation)) {
       if (!await consent.read()) throw new InstallError('Accept the disclaimer first.');
     }
     switch (operation) {
@@ -235,6 +245,11 @@ function registerHandlers({ root, payload, userData, apps = discoverApps(root), 
         const change = operation === 'select-slot' ? app.selectSlot : app.removeSlot;
         if (!change) throw new InstallError('Unknown installer operation.');
         return withSlots(app, nbt, await manager.write(operation, () => change(nbt, slot, log)), log);
+      }
+      case 'set-audio-source': {
+        if (!app.setAudioSource) throw new InstallError('Unknown installer operation.');
+        const state = await manager.write(operation, () => app.setAudioSource(nbt, settings?.audioSource, log));
+        return withSlots(app, nbt, state, log);
       }
       case 'status':
         return withSlots(app, nbt, await manager.status(), log);

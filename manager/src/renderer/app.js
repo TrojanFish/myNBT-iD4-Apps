@@ -54,6 +54,16 @@ function summary(state, app) {
 }
 
 
+function renderAudioSource(descriptor, state, installed) {
+  const box = byId('audio-source');
+  box.hidden = !(descriptor.payloadFolder === 'phone' && installed && !state?.restartRequired && state?.audioSource);
+  if (box.hidden) return;
+  for (const input of box.querySelectorAll('input[name="audio-source"]')) {
+    input.checked = input.value === state.audioSource;
+    input.disabled = busy || !consent;
+  }
+}
+
 function render() {
   const descriptor = apps.find(({ id }) => id === selected);
   const state = appState();
@@ -99,6 +109,7 @@ function render() {
   const takes = !state?.slots || slots.takes(descriptor, state, releases.chosen(descriptor), repair);
   slots.show(descriptor, connected ? state : undefined, { busy, choose: render,
     start: consent && (slot => operate('select-slot', slot)), remove: consent && removeSlot });
+  renderAudioSource(descriptor, state, installed);
   // the version in use can also go into the other slot
   const spare = Boolean(state?.slots) && installed && !other && !repair && takes;
   const replace = other || spare || updates.has(selected);
@@ -286,7 +297,8 @@ async function operate(operation, slot, version) {
   render();
   const descriptor = apps.find(({ id }) => id === selected);
   try {
-    const settings = operation === 'install' && descriptor?.settingsFields ? { dids: settingValues(descriptor) } : undefined;
+    const settings = operation === 'set-audio-source' ? { audioSource: slot } :
+      operation === 'install' && descriptor?.settingsFields ? { dids: settingValues(descriptor) } : undefined;
     const args = { id: selected, operation, settings, version: version ?? releases.chosen(descriptor),
       slot: slot ?? slots.target(descriptor, appState()) };
     const result = await api.operate(args);
@@ -316,6 +328,9 @@ async function operate(operation, slot, version) {
     } else if (operation === 'remove-slot') {
       updateState(descriptor, result);
       message('Uninstalled', 'good', 'Slot ' + slot.toUpperCase() + ' is empty now.');
+    } else if (operation === 'set-audio-source') {
+      updateState(descriptor, result);
+      message('Audio source set to ' + slot.toUpperCase(), 'good', 'Restart the head unit.');
     } else if (operation === 'status') {
       updateState(descriptor, result);
       message('Status refreshed', 'good');
@@ -356,6 +371,10 @@ async function refreshReleases(app, refresh = true, asked = false) {
 byId('release-version').addEventListener('change', event => {
   releases.choose(apps.find(({ id }) => id === selected), event.target.value);
   render();
+});
+
+byId('audio-source').addEventListener('change', event => {
+  if (event.target.name === 'audio-source') operate('set-audio-source', event.target.value);
 });
 
 byId('release-check').addEventListener('click', () => refreshReleases(apps.find(({ id }) => id === selected), true, true));

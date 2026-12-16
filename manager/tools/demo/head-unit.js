@@ -42,6 +42,7 @@ function demoApp(app) {
     fileCount: count,
     remote: session => session,
     readSlots: undefined,
+    readAudioSource: undefined,
     async selectSlot(_nbt, slot, log) {
       await wait(400);
       log('[demo] selected slot ' + slot.toUpperCase());

@@ -122,6 +122,22 @@
             <p>The new version starts after a restart.</p>
             <div id="slot-list"></div>
           </fieldset>
+          <fieldset class="slots" id="audio-source" hidden>
+            <legend>Audio source</legend>
+            <p>Applies after restarting the NBT. Try F6 if the car plays no sound on F3.</p>
+            <div id="audio-source-list">
+              <label class="slot">
+                <input type="radio" name="audio-source" value="f3">
+                <strong>F3 (Online Entertainment)</strong>
+                <span>Default (8-channel 44.1 kHz)</span>
+              </label>
+              <label class="slot">
+                <input type="radio" name="audio-source" value="f6">
+                <strong>F6 (Stereo)</strong>
+                <span>Compatibility mode (2-channel 48 kHz)</span>
+              </label>
+            </div>
+          </fieldset>
         </section>
         <div class="buttons">
           <button type="button" class="primary" data-operation="install" id="install">Install</button>
