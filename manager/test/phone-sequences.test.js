@@ -10,6 +10,7 @@ const { simpleCommands, refused, readsOnly } = require('#nbt/phone/command-safet
 const { RT } = require('#nbt/phone/paths');
 const { InstallError } = require('#nbt/errors');
 const descriptor = require('#nbt/phone/descriptor');
+const { newestLogs, pendingVersion } = require('#nbt/phone/logs');
 const { zip } = require('#nbt/phone/zip');
 const { scrub } = require('#nbt/phone/privacy');
 const fixture = require('./fixtures/phone-sequences.json');
@@ -235,4 +236,58 @@ test('saveLogs collects watchdog .log files and first/last snapshots of newest f
     [RT + '/freeze-300/snap-only/gpu.txt']: 'only\n',
   });
   assert.equal(single.entries.filter(([name]) => name === rtPrefix + '/freeze-300/snap-only/gpu.txt').length, 1);
+});
+
+test('newestLogs and pendingVersion handle RAM session logs and unrebooted installs', async t => {
+  assert.deepEqual(
+    newestLogs(['carplay-2.log', 'carplay-10.log', 'carplay-9.log', 'carplay-last.log', 'other-1.log'], 'carplay'),
+    ['carplay-9.log', 'carplay-10.log'],
+  );
+  assert.equal(pendingVersion('', 'a\n', '', { a: '1.0\n' }), '1.0');
+  assert.equal(pendingVersion('running=a\nselected=a\n', 'b\n', '', { a: '1.0\n', b: '1.1\n' }), '1.1');
+  assert.equal(pendingVersion('running=a\nselected=a\n', 'a\n', 'version 1.0 (slot-a)\n', { a: '1.1\n' }), '1.1');
+  assert.equal(pendingVersion('running=a\nselected=b\n', 'b\n', '', { a: '1.0\n', b: '1.1\n' }), null);
+  assert.equal(pendingVersion('running=b\nselected=b\n', 'b\n', 'version 2.0 (slot-b)\n', { b: '2.0\n' }), null);
+
+  const build = join(ROOT, 'build');
+  await fs.mkdir(build, { recursive: true });
+  const directory = await fs.mkdtemp(join(build, 'phone-ram-test-'));
+  t.after(() => fs.rm(directory, { force: true, recursive: true }));
+
+  const files = {
+    '/fs/ram3/nbt-aa-native/carplay-2.log': 'old\n',
+    '/fs/ram3/nbt-aa-native/carplay-9.log': 'cp9\n',
+    '/fs/ram3/nbt-aa-native/carplay-10.log': 'cp10\n',
+    '/fs/ram3/nbt-aa-native/nbt_decoder-1.log': 'dec1\n',
+    '/fs/ram3/nbt-aa-native/capture-1.log': 'cap1\n',
+    '/fs/ram3/nbt-aa-slot-info': 'running=a\nselected=a\n',
+    [RT + '/slot']: 'b\n',
+    [RT + '/slot-b/version']: '2026.12.16\n',
+  };
+  const transport = {
+    async execute(command) {
+      if (command === "ls '/fs/ram3/nbt-aa-native'") {
+        return { code: 0, stdout: Buffer.from('carplay-2.log\ncarplay-9.log\ncarplay-10.log\nnbt_decoder-1.log\ncapture-1.log\n'), stderr: Buffer.alloc(0) };
+      }
+      if (command === "tail -4000 '/fs/ram3/nbt-aa-native/knob.log'") {
+        return { code: 0, stdout: Buffer.from('knob aa:bb:cc:11:22:33\n'), stderr: Buffer.alloc(0) };
+      }
+      for (const [file, content] of Object.entries(files)) {
+        if (command === `cat '${file}'`) return { code: 0, stdout: Buffer.from(content), stderr: Buffer.alloc(0) };
+      }
+      if (command.startsWith('uname -a;')) return { code: 0, stdout: Buffer.from('QNX\n'), stderr: Buffer.alloc(0) };
+      return { code: 1, stdout: Buffer.alloc(0), stderr: Buffer.alloc(0) };
+    },
+  };
+  const logs = [];
+  const { target } = await descriptor.saveLogs(descriptor.remote(transport), directory, line => logs.push(line), new Date(2026, 0, 1));
+  const map = Object.fromEntries(zipEntries(await fs.readFile(target)).map(([name, b64]) => [name, decoded(b64).toString('utf8')]));
+  assert.equal(map['fs/ram3/nbt-aa-native/carplay-9.log'], 'cp9\n');
+  assert.equal(map['fs/ram3/nbt-aa-native/carplay-10.log'], 'cp10\n');
+  assert.equal(map['fs/ram3/nbt-aa-native/carplay-2.log'], undefined);
+  assert.equal(map['fs/ram3/nbt-aa-native/nbt_decoder-1.log'], 'dec1\n');
+  assert.equal(map['fs/ram3/nbt-aa-native/capture-1.log'], 'cap1\n');
+  assert.equal(map['fs/ram3/nbt-aa-native/knob.log'], 'knob aa:bb:cc:xx:xx:xx\n');
+  assert.ok(map['overview.txt'].startsWith('installed, not running yet: 2026.12.16\n'));
+  assert.ok(logs.some(line => line.includes('2026.12.16') && line.includes('Restart NBT')));
 });
