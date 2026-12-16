@@ -70,6 +70,8 @@ async function collectLogs(nbt) {
   const overview = await nbt.read(`uname -a; ls -l ${RT} ${RT}/slot-a ${RT}/slot-b ${PLUGIN}; ` +
     'pidin 2>&1 | grep -e native_service -e nbt_ -e NmeCmdLine');
   add('overview.txt', overview.stdout);
+  const slog = await nbt.read('sloginfo 2>/dev/null | tail -3000');
+  add('slog.txt', slog.stdout);
   if (journal) {
     const { stdout } = await nbt.read(`cat '${RT}/sessions.log.1' '${RT}/sessions.log' 2>/dev/null; true`);
     add('summary.txt', Buffer.from(sessionsSummary(stdout.toString())));

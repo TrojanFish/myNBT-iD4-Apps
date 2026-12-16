@@ -5,7 +5,7 @@ const { RT, PLUGIN, SLOT_LINK, SLOT_INFO, SLOT_LOADED } = require('./paths');
 const { shellWords } = require('./shell-words');
 
 const CHANGES = new Set(['rm', 'rmdir', 'mv', 'cp', 'touch', 'mkdir', 'chmod', 'ln']);
-const READS = new Set(['uname', 'test', 'ls', 'cksum', 'cat', 'pidin', 'grep', 'sed', 'true']);
+const READS = new Set(['uname', 'test', 'ls', 'cksum', 'cat', 'pidin', 'grep', 'sed', 'true', 'sloginfo', 'tail']);
 const PROGRAMS = new Set(['native_service', 'nbt_cluster']);
 const SEPARATORS = new Set(['&&', '||', ';', '(', ')', '|', '&']);
 const ALLOWED = [RT, PLUGIN, SLOT_LINK, SLOT_INFO, SLOT_LOADED];

@@ -115,3 +115,31 @@ test('phone diagnostic redactions match Python byte for byte', () => {
     assert.deepEqual(scrub(decoded(input)), { data: decoded(output), counts });
   }
 });
+
+test('slog.txt allows sloginfo/tail read-only, scrubs sensitive bytes, and tolerates failure', async t => {
+  const slogCommand = 'sloginfo 2>/dev/null | tail -3000';
+  assert.equal(refused(slogCommand), null);
+  assert.equal(readsOnly(slogCommand), true);
+
+  const build = join(ROOT, 'build');
+  await fs.mkdir(build, { recursive: true });
+  const directory = await fs.mkdtemp(join(build, 'phone-slog-test-'));
+  t.after(() => fs.rm(directory, { force: true, recursive: true }));
+
+  for (const [code, stdout, expectedSlog, expectPrivacy] of [
+    [0, 'io-usb aa:bb:cc:11:22:33\n', 'io-usb aa:bb:cc:xx:xx:xx\n', true],
+    [1, '', '', false],
+  ]) {
+    const transport = {
+      async execute(command) {
+        if (command === slogCommand) return { code, stdout: Buffer.from(stdout), stderr: Buffer.alloc(0) };
+        if (command.startsWith('uname -a;')) return { code: 0, stdout: Buffer.from('QNX\n'), stderr: Buffer.alloc(0) };
+        return { code: 1, stdout: Buffer.alloc(0), stderr: Buffer.alloc(0) };
+      },
+    };
+    const { target } = await descriptor.saveLogs(descriptor.remote(transport), directory, () => {}, new Date(2026, 0, 1));
+    const entries = Object.fromEntries(zipEntries(await fs.readFile(target)).map(([name, b64]) => [name, decoded(b64).toString('utf8')]));
+    assert.equal(entries['slog.txt'], expectedSlog);
+    assert.equal(entries['privacy.txt'].includes('slog.txt:'), expectPrivacy);
+  }
+});
