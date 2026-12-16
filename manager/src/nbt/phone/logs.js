@@ -47,7 +47,21 @@ async function sources(nbt) {
       paths.push(...(await listing(nbt, directory)).map(file => directory + '/' + file));
     }
   }
-  return paths.concat(SOURCES);
+  paths.push(...SOURCES);
+  for (const folder of ['/var/dump', '/var/dump/save']) {
+    const names = (await listing(nbt, folder)).filter(name => name.endsWith('.log'));
+    paths.push(...names.map(name => folder + '/' + name));
+  }
+  const freezes = (await listing(nbt, RT)).filter(name => name.startsWith('freeze-')).sort();
+  if (freezes.length) {
+    const folder = RT + '/' + freezes.at(-1);
+    const snaps = (await listing(nbt, folder)).sort();
+    for (const snap of snaps.length ? [...new Set([snaps[0], snaps.at(-1)])] : []) {
+      const names = await listing(nbt, folder + '/' + snap);
+      paths.push(...names.map(name => folder + '/' + snap + '/' + name));
+    }
+  }
+  return paths;
 }
 
 async function collectLogs(nbt) {
@@ -67,7 +81,8 @@ async function collectLogs(nbt) {
     count += 1;
     if (/\/sessions\.log(?:\.1)?$/.test(path)) journal = true;
   }
-  const overview = await nbt.read(`uname -a; ls -l ${RT} ${RT}/slot-a ${RT}/slot-b ${PLUGIN}; ` +
+  const overview = await nbt.read(
+    `uname -a; ls -l ${RT} ${RT}/slot-a ${RT}/slot-b ${PLUGIN} /var/dump /var/dump/save; ` +
     'pidin 2>&1 | grep -e native_service -e nbt_ -e NmeCmdLine');
   add('overview.txt', overview.stdout);
   const slog = await nbt.read('sloginfo 2>/dev/null | tail -3000');
