@@ -6,25 +6,31 @@ const { shellWords } = require('./shell-words');
 
 const CHANGES = new Set(['rm', 'rmdir', 'mv', 'cp', 'touch', 'mkdir', 'chmod', 'ln']);
 const READS = new Set(['uname', 'test', 'ls', 'cksum', 'cat', 'pidin', 'grep', 'sed', 'true', 'sloginfo', 'tail']);
+const OTHERS = new Set(['cd', 'echo', 'slay']);
 const PROGRAMS = new Set(['native_service', 'nbt_cluster']);
 const SEPARATORS = new Set(['&&', '||', ';', '(', ')', '|', '&']);
+const OPERATOR_CHARS = '();<>|&';
 const ALLOWED = [RT, PLUGIN, SLOT_LINK, SLOT_INFO, SLOT_LOADED];
+
+const isOperators = token => token.length > 0 && [...token].every(char => OPERATOR_CHARS.includes(char));
 
 function simpleCommands(command) {
   const result = [];
   let words = [];
   let targets = [];
-  let redirect = false;
+  let redirect = null;
   for (const token of [...shellWords(command), ';']) {
     if (SEPARATORS.has(token)) {
-      if (words.length || targets.length) result.push([words, targets]);
+      if (words.length || targets.length) result.push([words, targets, token]);
       words = [];
       targets = [];
-    } else if (token === '>' || token === '>>') {
-      redirect = true;
+    } else if (token === '>' || token === '>>' || token === '>&') {
+      redirect = token;
     } else if (redirect) {
-      targets.push(token);
-      redirect = false;
+      if (!(redirect === '>&' && (/^\d+$/.test(token) || token === '-'))) targets.push(token);
+      redirect = null;
+    } else if (isOperators(token)) {
+      throw new Error('a shell operator the check does not follow: ' + token);
     } else {
       words.push(token);
     }
@@ -60,7 +66,32 @@ function changeProblem(verb, args, cwd) {
   return null;
 }
 
+function liveSyntax(command) {
+  let state = null;
+  let start = 0;
+  for (let index = 0; index < command.length; index += 1) {
+    const char = command[index];
+    if (state !== "'" && char === '\\') {
+      index += 1;
+      continue;
+    }
+    if (state !== "'" && (char === '`' || command.startsWith('$(', index))) {
+      return 'a command substitution';
+    }
+    if ((char === "'" || char === '"') && (state === null || state === char)) {
+      if (state && isOperators(command.slice(start, index))) {
+        return 'a quoted shell operator: ' + command.slice(start - 1, index + 1);
+      }
+      state = state ? null : char;
+      start = index + 1;
+    }
+  }
+  return null;
+}
+
 function refused(command) {
+  const syntax = liveSyntax(command);
+  if (syntax) return syntax;
   let commands;
   try {
     commands = simpleCommands(command);
@@ -68,7 +99,10 @@ function refused(command) {
     return 'cannot read the command (' + error.message + ')';
   }
   let cwd;
-  for (let [words, targets] of commands) {
+  let last = '&&';
+  for (let [words, targets, after] of commands) {
+    if (last !== '&&') cwd = undefined;
+    last = after;
     while (words[0]?.includes('=') && !words[0].startsWith('/')) words = words.slice(1);
     for (const target of targets) {
       if (target === '/dev/null') continue;
@@ -77,6 +111,9 @@ function refused(command) {
     }
     if (!words.length) continue;
     const verb = words[0].split('/').at(-1);
+    if (!CHANGES.has(verb) && !READS.has(verb) && !OTHERS.has(verb)) {
+      return 'a program the installer does not run: ' + verb;
+    }
     const args = words.slice(1).filter(word => !word.startsWith('-'));
     if (verb === 'cd') {
       const problem = args.length ? outside(args[0], cwd) : 'cd without a folder';
@@ -85,8 +122,11 @@ function refused(command) {
     } else if (CHANGES.has(verb)) {
       const problem = changeProblem(verb, args, cwd);
       if (problem) return problem;
-    } else if (verb === 'slay' && !PROGRAMS.has(args.at(-1))) {
-      return 'slay of a program that is not ours: ' + words.join(' ');
+    } else if (verb === 'slay') {
+      const names = words.slice(1).filter((word, index) => !word.startsWith('-') && words[index] !== '-s');
+      if (!names.length || names.some(name => !PROGRAMS.has(name))) {
+        return 'slay of a program that is not ours: ' + words.join(' ');
+      }
     }
   }
   return null;

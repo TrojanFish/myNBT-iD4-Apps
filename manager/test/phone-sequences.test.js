@@ -7,6 +7,7 @@ const { join, resolve } = require('node:path');
 const { test } = require('node:test');
 const { crc32, inflateRawSync } = require('node:zlib');
 const { simpleCommands, refused, readsOnly } = require('#nbt/phone/command-safety');
+const { RT } = require('#nbt/phone/paths');
 const { InstallError } = require('#nbt/errors');
 const descriptor = require('#nbt/phone/descriptor');
 const { zip } = require('#nbt/phone/zip');
@@ -141,5 +142,37 @@ test('slog.txt allows sloginfo/tail read-only, scrubs sensitive bytes, and toler
     const entries = Object.fromEntries(zipEntries(await fs.readFile(target)).map(([name, b64]) => [name, decoded(b64).toString('utf8')]));
     assert.equal(entries['slog.txt'], expectedSlog);
     assert.equal(entries['privacy.txt'].includes('slog.txt:'), expectPrivacy);
+  }
+});
+
+test('command safety closes bypasses from 51ea8826 and blocks unknown programs', () => {
+  const slot = RT + '/slot-a';
+  for (const command of [
+    'reboot',
+    '/sbin/shutdown',
+    'dd if=/dev/zero of=/dev/hd0',
+    `rm -rf '${slot}/x';reboot;'y'`,
+    `(cd '${RT}');rm -rf /opt`,
+    'true&&(rm -rf /opt)',
+    'echo x >| /etc/passwd',
+    'echo x &> /etc/passwd',
+    'echo x >&/etc/passwd',
+    'cat "$(rm -rf /opt)"',
+    'test -e "`reboot`"',
+    `rm -rf '${slot}/x' '&&' cat /opt`,
+    'slay natp native_service',
+    'slay -f -Q -s TERM natp native_service',
+    `cd '${RT}' || rm -f 'x'`,
+    `(cd '${RT}') && rm -f 'x'`,
+    `cd '${RT}'; rm -f 'x'`,
+  ]) {
+    assert.notEqual(refused(command), null, command);
+  }
+  for (const command of [
+    `cd '${RT}' && rm -f 'a' && rm -f 'b'`,
+    'uname -a; pidin 2>&1 | grep -e native_service',
+    `cat '${RT}/logs/a$(b)\`c\`'`,
+  ]) {
+    assert.equal(refused(command), null, command);
   }
 });
